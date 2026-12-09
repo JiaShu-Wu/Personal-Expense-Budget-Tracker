@@ -1,11 +1,12 @@
 #include "app.h"
 
-#include <stddef.h>
+#include "transaction.h"
 
 void app_init(App *app)
 {
     if (app != NULL) {
         app->current_state = APP_STATE_MAIN_MENU;
+        transaction_data_init(&app->data);
     }
 }
 

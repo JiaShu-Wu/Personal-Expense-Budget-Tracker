@@ -1,3 +1,4 @@
-expense_tracker
-test_app_state
+/expense_tracker
+/test_app_state
+/test_transactions
 *.o
