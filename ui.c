@@ -1,6 +1,8 @@
 #include "ui.h"
 #include "app.h"
 #include "transaction.h"
+#include "report.h"
+#include "budget.h"
 #include "validation.h"
 
 #include <ctype.h>
@@ -279,9 +281,9 @@ void ui_print_main_menu(void)
     puts("3. Edit Transaction");
     puts("4. Delete Transaction");
     puts("5. Search / Filter Transactions");
-    puts("6. Monthly Financial Report (DD3)");
-    puts("7. Set Monthly Budget (DD3)");
-    puts("8. Budget Health Dashboard (DD3)");
+    puts("6. Monthly Financial Report");
+    puts("7. Set Monthly Budget");
+    puts("8. Budget Health Dashboard");
     puts("9. Exit");
     puts("-----------------------------------------------");
     printf("Enter your choice: ");
@@ -293,12 +295,6 @@ void ui_print_invalid_menu_choice(void)
     puts("Invalid menu choice. Please enter a number from 1 to 9.");
 }
 
-void ui_print_feature_placeholder(AppState state)
-{
-    printf("\n[%s]\n", app_state_name(state));
-    puts("This feature is scheduled for a later development stage.");
-    puts("The FSM navigation for this application mode is working.");
-}
 
 void ui_print_goodbye(void)
 {
@@ -552,3 +548,148 @@ bool ui_wait_for_enter(void)
     puts("\nPress Enter to return to the main menu...");
     return read_line(buffer, sizeof(buffer)) != LINE_READ_EOF;
 }
+
+
+static void print_money_signed(long long amount_cents)
+{
+    if (amount_cents < 0LL) {
+        (void)printf("-S$%lld.%02lld", -amount_cents / 100LL,
+                     -amount_cents % 100LL);
+    } else {
+        (void)printf("S$%lld.%02lld", amount_cents / 100LL,
+                     amount_cents % 100LL);
+    }
+}
+
+bool ui_handle_monthly_report(const AppData *data)
+{
+    int year;
+    int month;
+    MonthlyReport summary;
+    CategoryTotal categories[EXPENSE_CATEGORY_COUNT];
+    long long category_total = 0LL;
+    long long net_balance;
+    size_t index;
+
+    puts("\n--- MONTHLY FINANCIAL REPORT ---");
+    if (!read_month_prompt(&year, &month)) return false;
+    if (!report_monthly_summary(data, year, month, &summary) ||
+        !report_expense_categories(data, year, month, categories,
+                                  &category_total)) {
+        puts("Unable to calculate the report. Check the stored transaction data.");
+        return ui_wait_for_enter();
+    }
+
+    net_balance = summary.income_cents - summary.expenses_cents;
+    (void)printf("\nFinancial summary for %04d-%02d\n", year, month);
+    (void)printf("Transactions: %zu\n", summary.transaction_count);
+    printf("Total income:   S$"); print_amount(summary.income_cents); puts("");
+    printf("Total expenses: S$"); print_amount(summary.expenses_cents); puts("");
+    printf("Net balance:    "); print_money_signed(net_balance); puts("");
+
+    puts("\nExpense category breakdown:");
+    for (index = 0U; index < EXPENSE_CATEGORY_COUNT; ++index) {
+        long double percentage = 0.0L;
+        if (category_total > 0LL) {
+            percentage = ((long double)categories[index].amount_cents /
+                          (long double)category_total) * 100.0L;
+        }
+        (void)printf("%-18s S$%lld.%02lld  %5.1Lf%%\n",
+                     transaction_category_name(categories[index].category),
+                     categories[index].amount_cents / 100LL,
+                     categories[index].amount_cents % 100LL, percentage);
+    }
+    return ui_wait_for_enter();
+}
+
+bool ui_handle_set_budget(AppData *data)
+{
+    int year;
+    int month;
+    long long amount_cents;
+    Budget existing;
+    BudgetResult result;
+    bool confirmed;
+
+    puts("\n--- SET MONTHLY BUDGET ---");
+    if (!read_month_prompt(&year, &month) ||
+        !read_amount_prompt(&amount_cents)) {
+        return false;
+    }
+
+    result = budget_get(data, year, month, &existing);
+    if (result == BUDGET_RESULT_OK) {
+        (void)printf("An existing budget of S$%lld.%02lld was found.\n",
+                     existing.amount_cents / 100LL,
+                     existing.amount_cents % 100LL);
+        if (!ui_confirm_yes_no("Replace this budget? (y/n): ", &confirmed)) {
+            return false;
+        }
+        if (!confirmed) {
+            puts("Budget update cancelled.");
+            return ui_wait_for_enter();
+        }
+    }
+
+    result = budget_set(data, year, month, amount_cents);
+    if (result == BUDGET_RESULT_OK) {
+        (void)printf("Budget for %04d-%02d set to S$%lld.%02lld.\n",
+                     year, month, amount_cents / 100LL, amount_cents % 100LL);
+    } else {
+        (void)printf("Budget update failed: %s.\n", budget_result_message(result));
+    }
+    return ui_wait_for_enter();
+}
+
+bool ui_handle_budget_dashboard(const AppData *data)
+{
+    int year;
+    int month;
+    Budget budget;
+    BudgetStatusInfo status;
+    MonthlyReport summary;
+    BudgetResult result;
+    size_t filled;
+    size_t index;
+
+    puts("\n--- BUDGET HEALTH DASHBOARD ---");
+    if (!read_month_prompt(&year, &month)) return false;
+    result = budget_get(data, year, month, &budget);
+    if (result == BUDGET_RESULT_NOT_FOUND) {
+        (void)printf("No monthly budget is set for %04d-%02d.\n", year, month);
+        return ui_wait_for_enter();
+    }
+    if (result != BUDGET_RESULT_OK ||
+        !report_monthly_summary(data, year, month, &summary)) {
+        puts("Unable to calculate budget status. Check the stored data.");
+        return ui_wait_for_enter();
+    }
+    result = budget_calculate_status(&budget, summary.expenses_cents, &status);
+    if (result != BUDGET_RESULT_OK) {
+        (void)printf("Unable to calculate budget status: %s.\n",
+                     budget_result_message(result));
+        return ui_wait_for_enter();
+    }
+
+    (void)printf("\nBudget health for %04d-%02d\n", year, month);
+    (void)printf("Budget:   S$%lld.%02lld\n", status.budget_cents / 100LL,
+                 status.budget_cents % 100LL);
+    (void)printf("Spent:    S$%lld.%02lld\n", status.expenses_cents / 100LL,
+                 status.expenses_cents % 100LL);
+    (void)printf("Remaining: "); print_money_signed(status.remaining_cents); puts("");
+    (void)printf("Usage: %.1Lf%%\n", status.usage_percent);
+
+    filled = (status.usage_percent >= 100.0L) ? 20U :
+             (size_t)(status.usage_percent / 5.0L);
+    printf("[");
+    for (index = 0U; index < 20U; ++index) putchar(index < filled ? '#' : '-');
+    puts("]");
+    (void)printf("Status: %s\n", budget_health_name(status.health));
+    if (status.health == BUDGET_HEALTH_EXCEEDED) {
+        puts("Warning: monthly spending has exceeded the budget.");
+    } else if (status.health == BUDGET_HEALTH_WARNING) {
+        puts("Notice: at least 80% of the monthly budget has been used.");
+    }
+    return ui_wait_for_enter();
+}
+

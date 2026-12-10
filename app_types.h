@@ -5,7 +5,9 @@
 #include <stddef.h>
 
 #define MAX_TRANSACTIONS 1000U
+#define MAX_BUDGETS 1000U
 #define DESCRIPTION_CAPACITY 81U
+#define EXPENSE_CATEGORY_COUNT 8U
 
 /* Application modes controlled by the finite state machine. */
 typedef enum {
@@ -59,9 +61,17 @@ typedef struct {
 } Transaction;
 
 typedef struct {
+    int year;
+    int month;
+    long long amount_cents;
+} Budget;
+
+typedef struct {
     Transaction transactions[MAX_TRANSACTIONS];
     size_t transaction_count;
     int next_transaction_id;
+    Budget budgets[MAX_BUDGETS];
+    size_t budget_count;
 } AppData;
 
 typedef struct {
@@ -91,5 +101,41 @@ typedef enum {
     TRANSACTION_RESULT_ID_EXHAUSTED,
     TRANSACTION_RESULT_INVALID_FILTER
 } TransactionResult;
+
+/* Results returned by the monthly budget module. */
+typedef enum {
+    BUDGET_RESULT_OK = 0,
+    BUDGET_RESULT_INVALID_ARGUMENT,
+    BUDGET_RESULT_INVALID_MONTH,
+    BUDGET_RESULT_INVALID_AMOUNT,
+    BUDGET_RESULT_CAPACITY_REACHED,
+    BUDGET_RESULT_NOT_FOUND
+} BudgetResult;
+
+typedef enum {
+    BUDGET_HEALTH_NO_BUDGET = 0,
+    BUDGET_HEALTH_HEALTHY,
+    BUDGET_HEALTH_WARNING,
+    BUDGET_HEALTH_EXCEEDED
+} BudgetHealth;
+
+typedef struct {
+    long long budget_cents;
+    long long expenses_cents;
+    long long remaining_cents;
+    long double usage_percent;
+    BudgetHealth health;
+} BudgetStatusInfo;
+
+typedef struct {
+    long long income_cents;
+    long long expenses_cents;
+    size_t transaction_count;
+} MonthlyReport;
+
+typedef struct {
+    Category category;
+    long long amount_cents;
+} CategoryTotal;
 
 #endif
