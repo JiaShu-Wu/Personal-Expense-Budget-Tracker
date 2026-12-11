@@ -1,174 +1,63 @@
-# Personal Expense & Budget Tracker — DD1 Foundation
+# Personal Expense & Budget Tracker
 
-A C11 menu-driven application scaffold for the Personal Expense & Budget Tracker.
-This first development stage implements the enum-based finite state machine (FSM),
-persistent main loop, robust menu input handling, exit confirmation, and independent
-FSM transition tests. Transaction and budget features are placeholders at this stage.
+**Release:** 1.0.0  
+**Language:** C11  
+**Interface:** Menu-driven command-line application  
+**Currency display:** SGD (S$)
 
-## Requirements
+A C11 application for recording personal income and expenses, reviewing monthly
+financial summaries, monitoring monthly budgets, and retaining records between
+sessions.
 
-- GCC or another C11-compatible compiler
-- GNU Make
+## Features
 
-## Build
-
-```bash
-make
-```
-
-## Run
-
-```bash
-./expense_tracker
-```
-
-or:
-
-```bash
-make run
-```
-
-## Test
-
-The test executable is separate from the interactive application. It calls the
-non-interactive FSM helper functions directly and does not launch the CLI.
-
-```bash
-make test
-```
-
-## Clean generated executables
-
-```bash
-make clean
-```
-
-## Current development scope
-
-Implemented:
-
-- `enum` states for the main menu, application modes, exit confirmation and exit
-- persistent main loop that ends only at the exit state
-- menu-choice validation using `fgets` and `strtol`
-- safe handling of invalid and overlong input lines
-- exit confirmation and safe EOF handling
-- separate test executable for FSM state mapping and transitions
-
-Not implemented yet:
-
-- transaction CRUD operations
-- financial reports and category analysis
-- budget calculations and dashboard
-- persistent transaction and budget storage
-
-# Personal Expense & Budget Tracker — DD2 Transaction Management
-
-A C11 menu-driven command-line application. The DD2 stage extends the DD1
-finite state machine (FSM) scaffold with in-memory transaction management,
-category validation, date and amount validation, and transaction filtering.
+- Enum-based finite state machine (FSM) with a persistent main loop and exit confirmation.
+- Add, view, edit, delete and filter income/expense transactions.
+- Predefined income and expense categories with type/category validation.
+- Date and monetary input validation, including leap-year checks.
+- Monthly income, expense, net-balance and category-spending reports.
+- One overall spending budget per calendar month.
+- Budget health classification: HEALTHY (<80%), WARNING (80% to <100%), EXCEEDED (>=100%).
+- ASCII budget progress bar, remaining-budget value and overspending alert.
+- Automatic loading at startup and saving after completed application operations.
+- Versioned local text files with encoded descriptions and temporary-file replacement.
+- Independent automated tests plus a scripted command-line integration test.
 
 ## Requirements
 
 - GCC or another C11-compatible compiler
 - GNU Make
-
-## Build
-
-```bash
-make
-```
-
-The build uses `-std=c11 -Wall -Wextra -Wpedantic -Werror` by default.
-
-## Run
-
-```bash
-./expense_tracker
-```
-
-or:
-
-```bash
-make run
-```
-
-## Test
-
-The application and test programs are compiled as separate executables.
-The tests call non-interactive functions directly and do not launch the CLI.
-
-```bash
-make test
-```
-
-Run either test suite separately:
-
-```bash
-make test-fsm
-make test-transactions
-```
-
-## DD2 Features Implemented
-
-- Add, view, edit and delete income and expense transactions
-- Predefined income and expense categories with type/category compatibility checks
-- Filter transactions by month, transaction type and category
-- Unique, incrementing transaction IDs
-- Monetary values stored as integer cents
-- Strict amount parsing with at most two decimal places
-- Calendar-date validation, including leap years
-- Bounded transaction storage with a maximum of 1,000 records
-- Input recovery for invalid and overlong command-line entries
-- Separate FSM and transaction test executables
-
-## Data and Persistence Status
-
-Transaction records are currently stored in memory for the duration of one
-application session. File persistence is planned for a later development stage.
-Monthly financial reports and budget management are also not implemented yet.
-
-## Source Layout
-
-- `main.c`, `app.c`, `app_state.c`: program entry, FSM loop and state helpers
-- `ui.c`, `ui.h`: interactive input and terminal output
-- `transaction.c`, `transaction.h`: non-interactive transaction operations
-- `validation.c`, `validation.h`: date and monetary input parsing
-- `app_types.h`: shared enums and data structures
-- `tests/`: independent test programs
-- `Makefile`: build, run and test commands
-
-# Personal Expense & Budget Tracker — DD3 Financial Management
-
-A C11 menu-driven command-line application for recording transactions,
-reviewing monthly finances, monitoring spending budgets, and retaining data
-between application sessions.
-
-## Requirements
-
-- GCC or another C11-compatible compiler
-- GNU Make
+- POSIX-compatible shell for the CLI integration test (`sh`)
 
 ## Build and run
 
-```bash
+From the project root:
+
+```sh
 make
 ./expense_tracker
 ```
 
-Or use `make run` to build and start the application.
+Or run `make run` to build and start the application.
 
-## Automated tests
+## Test and release checks
 
-The main application and each test suite are compiled as separate executables.
-Tests call non-interactive functions directly; they do not launch the CLI.
+Run all checks, including clean build, five independent C test programs and the
+scripted CLI integration test:
 
-```bash
+```sh
+make check
+```
+
+Run tests without cleaning first:
+
+```sh
 make test
 ```
 
-Individual suites can be run with:
+Run an individual C test suite:
 
-```bash
+```sh
 make test-fsm
 make test-transactions
 make test-reports
@@ -176,64 +65,70 @@ make test-budget
 make test-storage
 ```
 
-## Features implemented
+Run only the scripted CLI integration test:
 
-- Enum-based FSM with a persistent main loop and explicit exit confirmation
-- Add, view, edit, delete and filter income/expense transactions
-- Predefined categories with transaction-type/category validation
-- Calendar-date and monetary-input validation
-- Monthly income, expense, net-balance and category-spending reports
-- One monthly spending budget per calendar month, with update confirmation
-- Budget health status: HEALTHY (<80%), WARNING (80% to <100%), EXCEEDED (>=100%)
-- ASCII budget progress bar and overspending alert
-- Automatic loading at startup and saving after application operations
-- Transaction descriptions safely encoded in the text data file
-- Bounded arrays: up to 1,000 transactions and 1,000 monthly budgets
+```sh
+make test-cli
+```
+
+The C test programs call non-interactive application functions directly; they do
+not launch the interactive menu. The CLI integration script separately checks
+input recovery, report output, budget status and data restoration after restart.
 
 ## Data storage
 
-The application uses the current working directory and creates two files:
+The application uses the current working directory and creates:
 
 - `transactions.txt` — transaction records
 - `budgets.txt` — monthly budget records
 
-If these files do not exist, the application starts with empty data. The files
-include version headers. Descriptions are percent-encoded where needed so that
-delimiters and control characters do not corrupt the record format. Do not
-manually edit the files unless you preserve their format.
+If the files do not exist, the application starts with empty data. Both files
+have version headers. Descriptions are percent-encoded where required so that
+reserved characters do not break the delimited record format. Save operations
+write temporary files and rename them into place.
 
-The application writes temporary files and renames them into place when saving.
-Keep backups of important data files. The two files are saved separately, so a
-filesystem error during a save could leave one file newer than the other.
+The two data files are saved separately, not as one cross-file transaction.
+Keep a backup of both files before moving or replacing an installation. The
+files contain personal financial data and are excluded by `.gitignore`; do not
+commit real personal records to a public repository.
 
 ## Source layout
 
 - `main.c`, `app.c`, `app_state.c` — entry point, FSM loop and state helpers
 - `ui.c`, `ui.h` — interactive prompts and terminal output
-- `transaction.c`, `transaction.h` — non-interactive transaction operations
-- `report.c`, `report.h` — monthly financial calculations and category totals
-- `budget.c`, `budget.h` — monthly budget records and budget-health calculations
-- `storage.c`, `storage.h` — versioned text-file loading and saving
-- `validation.c`, `validation.h` — date and monetary input parsing
+- `transaction.c`, `transaction.h` — transaction operations
+- `report.c`, `report.h` — monthly summaries and category totals
+- `budget.c`, `budget.h` — monthly budgets and budget-health calculations
+- `storage.c`, `storage.h` — versioned local-file loading and saving
+- `validation.c`, `validation.h` — date and monetary input validation
 - `app_types.h` — shared enums, structures and result types
-- `tests/` — independent FSM, transaction, report, budget and storage tests
-- `Makefile` — application and test build rules
+- `tests/` — independent unit tests and CLI integration script
+- `Makefile` — application, test and release-check build rules
+- `VERSION` — release version identifier
 
-## Current limitations
+## Known limitations
 
-- The application supports one currency (SGD presentation) and does not perform
-  foreign-exchange conversion.
-- Category definitions are predefined and cannot be edited by the user.
-- There is one overall monthly budget, not separate budgets per category.
-- Data files are local to the working directory; there is no cloud backup.
-- Transaction and budget capacity is limited to 1,000 records each.
+- Only one currency is supported; no foreign-exchange conversion is provided.
+- Categories are predefined and cannot be edited by users.
+- The application supports one overall monthly budget, not separate budgets per category.
+- Data is stored locally in the current working directory; there is no cloud backup.
+- Transactions and monthly budgets are each limited to 1,000 records.
+- Transaction and budget files are saved separately. A filesystem failure between
+  the two save operations may leave one file newer than the other.
+- The application does not encrypt local financial data. Users should protect
+  their device and keep secure backups.
 
-## DD3 test summary
+## Release verification
 
-The current test suites cover FSM behaviour, transaction operations, monthly
-reports, budget thresholds/capacity, and file persistence. Run `make test` to
-reproduce the actual test results on your system.
+The supplied DD4 evidence records the final clean build, automated tests,
+sanitizer run and scripted CLI checks. Reproduce the checks locally with
+`make check`. Actual results may vary by compiler and operating system; the
+commands above are the authoritative way to verify the checked-out source.
 
-The current development version's five suites contain 137 automated checks
-(15 FSM, 55 transaction, 22 report, 28 budget and 17 storage checks). The
-provided `DD3_TEST_OUTPUT.txt` records the run; reproduce it with `make test`.
+## DD4 verification baseline
+
+In the recorded DD4 run, the five C test executables passed 137/137 checks and
+the command-line integration script passed 11/11 assertions. The recorded
+AddressSanitizer and UndefinedBehaviorSanitizer run reported no diagnostics.
+See the `DD4_*_EVIDENCE.txt` files for the captured output and rerun `make check`
+to verify the current checkout.

@@ -16,7 +16,7 @@ REPORT_TEST_SOURCES := tests/test_reports.c report.c transaction.c validation.c
 BUDGET_TEST_SOURCES := tests/test_budget.c budget.c transaction.c validation.c
 STORAGE_TEST_SOURCES := tests/test_storage.c storage.c budget.c transaction.c validation.c
 
-.PHONY: all run test test-fsm test-transactions test-reports test-budget test-storage clean
+.PHONY: all run test test-fsm test-transactions test-reports test-budget test-storage test-cli check clean
 
 all: $(APP)
 
@@ -56,7 +56,15 @@ test-budget: $(BUDGET_TEST)
 test-storage: $(STORAGE_TEST)
 	./$(STORAGE_TEST)
 
-test: test-fsm test-transactions test-reports test-budget test-storage
+test-cli: $(APP)
+	sh ./tests/test_cli_integration.sh "$(CURDIR)/$(APP)"
+
+test: test-fsm test-transactions test-reports test-budget test-storage test-cli
+
+check:
+	$(MAKE) clean
+	$(MAKE) all
+	$(MAKE) test
 
 clean:
 	rm -f $(APP) $(FSM_TEST) $(TRANSACTION_TEST) $(REPORT_TEST) $(BUDGET_TEST) $(STORAGE_TEST)

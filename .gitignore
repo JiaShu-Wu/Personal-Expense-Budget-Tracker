@@ -1,9 +1,15 @@
+# Application and independent test executables
 /expense_tracker
 /test_app_state
 /test_transactions
 /test_reports
 /test_budget
 /test_storage
+
+# Local financial data (do not commit personal records)
+/transactions.txt
+/budgets.txt
+
+# Build and temporary files
 *.o
 *.tmp
-
